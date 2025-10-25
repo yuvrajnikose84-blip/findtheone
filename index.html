@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Imposter Who?</title>
+    
+    <!-- Load Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font and base styling */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+            /* Subtle background pattern */
+            background-image: radial-gradient(#d1d5db 1px, transparent 1px),
+                              radial-gradient(#d1d5db 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            height: 100%;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        html, body {
+            min-height: 100vh; /* Ensure full viewport height */
+        }
+
+        /* Helper class for the "hold to reveal" card */
+        .reveal-card.held .reveal-text {
+            display: none;
+        }
+        .reveal-card.held .word-text {
+            display: block;
+        }
+        .reveal-card .word-text {
+            display: none;
+        }
+        
+        /* Pulse animation for the "Hold to Reveal" card */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .reveal-card {
+            animation: pulse 2s infinite ease-in-out;
+            /* Yellow gradient */
+            background-image: radial-gradient(circle at center, #facc15 0%, #eab308 100%); 
+            transition: all 0.2s ease-in-out;
+        }
+
+        .reveal-card.imposter-bg {
+            /* Purple gradient for imposter */
+            background-image: radial-gradient(circle at center, #a78bfa 0%, #8b5cf6 100%); 
+        }
+
+        /* Basic transition for screen switching */
+        .game-screen {
+            transition: opacity 0.3s ease-in-out;
+            max-width: 448px; /* max-w-md equivalent */
+            width: 100%;
+        }
+
+        /* Custom shadow for cards */
+        .card-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Shared button styles */
+        .btn-primary {
+            @apply w-full p-4 rounded-2xl font-extrabold text-lg uppercase shadow-lg transition-all duration-200;
+        }
+        .btn-green { @apply bg-green-500 text-gray-900 hover:bg-green-600; }
+        .btn-dark { @apply bg-gray-800 text-white hover:bg-gray-900; }
+        .btn-light { @apply bg-white text-gray-800 border-2 border-gray-800 hover:bg-gray-200; }
+
+        .category-btn {
+            @apply p-3 rounded-lg font-bold text-left text-gray-900 transition-all duration-200;
+        }
+        .category-btn.selected {
+            @apply ring-4 ring-offset-2 ring-blue-500;
+        }
+        
+        /* Style for the imposter crown icon */
+        .imposter-crown {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto;
+            display: block;
+            fill: currentColor;
+        }
+    </style>
+    
+    <!-- Add Inter font from Google Fonts --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+</head>
+<body class="p-4">
+
+    <div class="w-full max-w-md mx-auto">
+
+        <!-- ===== Setup Screen ===== --><div id="setup-screen" class="game-screen space-y-5">
+            <h1 class="text-5xl font-extrabold text-center text-gray-800 uppercase mb-6">Imposter Who?</h1>
+            
+            <!-- Game Mode Card --><div class="bg-white p-5 rounded-2xl card-shadow">
+                <h2 class="text-sm font-semibold text-gray-500 uppercase mb-3">Game Mode</h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <!-- Classic Mode (Selected) --><button id="mode-classic" class="bg-gray-800 text-white p-3 rounded-lg font-bold text-center">
+                        Classic
+                    </button>
+                    <!-- Online Mode (Disabled) --><button id="mode-online" class="bg-gray-200 text-gray-500 p-3 rounded-lg font-bold text-center" disabled>
+                        Online
+                    </button>
+                </div>
+                <p class="text-xs text-gray-500 mt-2"><b>Classic:</b> Gather in the same room and pass the device between players.</p>
+            </div>
+
+            <!-- Players & Imposters Card --><div class="bg-white p-5 rounded-2xl card-shadow space-y-4">
+                <div class="flex justify-between items-center">
+                    <label for="player-count" class="text-sm font-semibold text-gray-500 uppercase">Players</label>
+                    <input type="number" id="player-count" value="3" min="3" max="20" class="w-24 p-3 text-center font-bold rounded-lg bg-gray-100 border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+                </div>
+                <div class="flex justify-between items-center">
+                    <label for="imposter-count" class="text-sm font-semibold text-gray-500 uppercase">Imposters</label>
+                    <input type="number" id="imposter-count" value="1" min="1" max="5" class="w-24 p-3 text-center font-bold rounded-lg bg-gray-100 border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
+                </div>
+            </div>
+
+            <!-- Categories Card --><div class="bg-white p-5 rounded-2xl card-shadow">
+                <h2 class="text-sm font-semibold text-gray-500 uppercase mb-3">Categories</h2>
+                <div id="category-list" class="grid grid-cols-2 gap-2">
+                    <!-- Categories will be injected by JS --></div>
+            </div>
+
+            <!-- Error Message --><p id="error-message" class="text-red-500 text-center font-semibold hidden"></p>
+
+            <!-- Start Button --><button id="start-game-btn" class="btn-primary btn-green">
+                Start Game
+            </button>
+        </div>
+
+        <!-- ===== Reveal Screen ===== --><div id="reveal-screen" class="game-screen hidden text-center space-y-6">
+            <h1 class="text-5xl font-extrabold text-gray-800 uppercase mb-6">Imposter Who?</h1>
+            
+            <h2 id="player-turn-title" class="text-3xl font-bold text-gray-700">PLAYER 1</h2>
+            <p class="text-gray-600 px-4">Pass the device to Player 1. Do not let others see your word.</p>
+
+            <!-- Hold to Reveal Card --><div id="reveal-card" class="reveal-card w-full h-72 p-6 rounded-2xl card-shadow flex flex-col justify-center items-center select-none cursor-pointer active:scale-[0.98]">
+                <!-- Shown initially --><div class="reveal-text text-center space-y-5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-gray-800 mx-auto opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+                    </svg>
+                    <h3 class="text-2xl font-bold text-gray-900 drop-shadow-sm">HOLD TO REVEAL</h3>
+                    <p class="text-sm text-gray-800">Tap and hold to see your secret word.</p>
+                </div>
+                <!-- Shown on hold --><div class="word-text text-center">
+                    <p id="word-reveal" class="text-4xl font-extrabold text-gray-900 p-5 border-4 border-white rounded-xl bg-white/60 backdrop-blur-sm drop-shadow-md"></p>
+                </div>
+            </div>
+
+            <button id="next-player-btn" class="btn-primary btn-dark hidden">
+                Next Player
+            </button>
+            <button id="start-gameplay-btn" class="btn-primary btn-green hidden">
+                Start Game
+            </button>
+        </div>
+
+        <!-- ===== Game Screen ===== --><div id="game-screen" class="game-screen hidden text-center space-y-6">
+            <h1 class="text-5xl font-extrabold text-gray-800 uppercase mb-6">Imposter Who?</h1>
+            
+            <div class="bg-white p-6 rounded-2xl card-shadow space-y-4">
+                <h2 class="text-3xl font-bold text-gray-800">Game Started!</h2>
+                <p class="text-lg text-gray-600">It's time to talk and find the imposter.</p>
+                <p id="first-player-text" class="text-xl font-bold text-green-700 bg-green-100 p-3 rounded-lg border border-green-200 shadow-inner">Player X starts the conversation!</p>
+            </div>
+
+            <!-- Optional recording card (non-functional) --><div class="bg-gray-700 text-white p-6 rounded-2xl card-shadow space-y-3">
+                <h3 class="text-xl font-bold">RECORD YOUR MOMENTS</h3>
+                <p class="text-sm text-gray-300">Capture the fun! Record your funniest moments and share the madness – who knows, you might go viral!</p>
+                <button class="bg-red-500 text-white px-8 py-3 rounded-xl font-bold hover:bg-red-600 transition-all shadow-md">
+                    Start Recording
+                </button>
+            </div>
+
+            <button id="reveal-btn" class="btn-primary btn-light">
+                Reveal Imposter & Word
+            </button>
+            <button id="new-game-btn" class="text-gray-600 font-semibold hover:underline mt-4">
+                New Game
+            </button>
+        </div>
+
+        <!-- ===== End Screen ===== --><div id="end-screen" class="game-screen hidden text-center space-y-6">
+            <h1 class="text-5xl font-extrabold text-gray-800 uppercase mb-6">Imposter Who?</h1>
+            
+            <div class="bg-white p-6 rounded-2xl card-shadow space-y-4">
+                <h2 class="text-3xl font-bold text-gray-800">Game Over!</h2>
+                
+                <div class="space-y-3 text-left">
+                    <p class="text-xl"><span class="font-bold text-red-600">The Imposter(s):</span> <span id="imposter-reveal-text" class="font-semibold text-gray-800"></span></p>
+                    <p class="text-xl"><span class="font-bold text-blue-600">The Word:</span> <span id="word-reveal-text" class="font-semibold text-gray-800"></span></p>
+                </div>
+            </div>
+
+            <button id="play-again-btn" class="btn-primary btn-green">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const wordData = {
+            "Everyday Objects": ["Chair", "Table", "Spoon", "Fork", "Lamp", "Keyboard", "Mouse", "Adapter", "Bottle", "Key"],
+            "Foods & Drinks": ["Apple", "Orange", "Banana", "Pizza", "Burger", "Coffee", "Tea", "Water", "Salad", "Bread"],
+            "Animals": ["Dog", "Cat", "Lion", "Tiger", "Elephant", "Monkey", "Fish", "Bird", "Snake", "Horse"],
+            "Famous People": ["Einstein", "Newton", "Tesla", "Taylor Swift", "Beyoncé", "Tom Hanks", "Oprah", "Elon Musk", "Shakespeare"],
+            "Indian Foods": ["Biryani", "Samosa", "Dosa", "Vada Pav", "Jalebi", "Gulab Jamun", "Pani Puri", "Chole Bhature", "Idli"],
+            "Bollywood Movies": ["3 Idiots", "Dangal", "Lagaan", "Sholay", "DDLJ", "PK", "Bahubali", "Gangs of Wasseypur", "Barfi!"],
+            "Indian Cities": ["Mumbai", "Delhi", "Bangalore", "Kolkata", "Chennai", "Hyderabad", "Pune", "Jaipur", "Goa"],
+            "Cricket Players": ["Sachin", "Kohli", "Dhoni", "Rohit", "Dravid", "Kapil Dev", "Bumrah", "Pant", "Gavaskar"]
+        };
+
+        // Reverted categoryColors to simple color strings
+        const categoryColors = {
+            "Everyday Objects": "bg-blue-400",
+            "Foods & Drinks": "bg-red-400",
+            "Animals": "bg-green-400",
+            "Famous People": "bg-purple-400",
+            "Indian Foods": "bg-orange-400",
+            "Bollywood Movies": "bg-pink-400",
+            "Indian Cities": "bg-teal-400",
+            "Cricket Players": "bg-cyan-400"
+        }
+
+        // --- STATE ---
+        let gameState = {
+            players: [], // { player: 1, role: 'Civilian', word: 'Apple' }
+            playerCount: 3,
+            imposterCount: 1,
+            selectedCategory: null,
+            civilianWord: null,
+            currentPlayerIndex: 0,
+        };
+
+        // --- DOM Elements ---
+        const screens = {
+            setup: document.getElementById('setup-screen'),
+            reveal: document.getElementById('reveal-screen'),
+            game: document.getElementById('game-screen'),
+            end: document.getElementById('end-screen')
+        };
+        
+        const playerCountInput = document.getElementById('player-count');
+        const imposterCountInput = document.getElementById('imposter-count');
+        const categoryList = document.getElementById('category-list');
+        const errorMessage = document.getElementById('error-message');
+        const startGameBtn = document.getElementById('start-game-btn');
+        
+        const playerTurnTitle = document.getElementById('player-turn-title');
+        const revealCard = document.getElementById('reveal-card');
+        const wordReveal = document.getElementById('word-reveal');
+        const nextPlayerBtn = document.getElementById('next-player-btn');
+        const startGameplayBtn = document.getElementById('start-gameplay-btn');
+
+        const firstPlayerText = document.getElementById('first-player-text');
+        const revealBtn = document.getElementById('reveal-btn');
+        const newGameBtn = document.getElementById('new-game-btn');
+        
+        const imposterRevealText = document.getElementById('imposter-reveal-text');
+        const wordRevealText = document.getElementById('word-reveal-text');
+        const playAgainBtn = document.getElementById('play-again-btn');
+
+        // --- FUNCTIONS ---
+
+        /**
+         * Switches the visible screen
+         * @param {string} screenName - 'setup', 'reveal', 'game', 'end'
+         */
+        function showScreen(screenName) {
+            Object.values(screens).forEach(screen => screen.classList.add('hidden'));
+            if (screens[screenName]) {
+                screens[screenName].classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Populates the category list on load
+         */
+        function populateCategories() {
+            categoryList.innerHTML = '';
+            Object.keys(wordData).forEach(category => {
+                // Reverted to simple color logic
+                const color = categoryColors[category] || 'bg-gray-200';
+                const btn = document.createElement('button');
+                btn.className = `category-btn p-3 rounded-lg font-bold text-left ${color} text-gray-900`;
+                btn.textContent = category;
+                btn.dataset.category = category;
+                btn.onclick = () => selectCategory(btn);
+                categoryList.appendChild(btn);
+            });
+        }
+
+        /**
+         * Handles category selection
+         * @param {HTMLElement} btn - The category button that was clicked
+         */
+        function selectCategory(btn) {
+            // Remove selection from all buttons
+            document.querySelectorAll('.category-btn').forEach(b => {
+                b.classList.remove('selected', 'ring-4', 'ring-offset-2', 'ring-blue-500'); // Remove selected class
+            });
+            // Add selection to the clicked button
+            btn.classList.add('selected', 'ring-4', 'ring-offset-2', 'ring-blue-500'); // Add selected class
+            gameState.selectedCategory = btn.dataset.category;
+        }
+
+        /**
+         * Validates game settings and starts the game
+         */
+        function startGame() {
+            const players = parseInt(playerCountInput.value);
+            const imposters = parseInt(imposterCountInput.value);
+
+            // Validation
+            if (!gameState.selectedCategory) {
+                showError("Please select a category.");
+                return;
+            }
+            if (players < 3) {
+                showError("You need at least 3 players.");
+                return;
+            }
+            if (imposters >= players) {
+                showError("Imposter count must be less than player count.");
+                return;
+            }
+            if (imposters < 1) {
+                showError("You need at least 1 imposter.");
+                return;
+            }
+
+            errorMessage.classList.add('hidden');
+            
+            // Setup Game State
+            gameState.playerCount = players;
+            gameState.imposterCount = imposters;
+            gameState.currentPlayerIndex = 0;
+            gameState.players = [];
+
+            // 1. Get word
+            const words = wordData[gameState.selectedCategory];
+            gameState.civilianWord = words[Math.floor(Math.random() * words.length)];
+
+            // 2. Assign roles
+            let imposterIndices = new Set();
+            while (imposterIndices.size < gameState.imposterCount) {
+                imposterIndices.add(Math.floor(Math.random() * gameState.playerCount));
+            }
+
+            for (let i = 0; i < gameState.playerCount; i++) {
+                const isImposter = imposterIndices.has(i);
+                gameState.players.push({
+                    player: i + 1,
+                    role: isImposter ? 'Imposter' : 'Civilian',
+                    // Use an SVG icon and text for the imposter
+                    word: isImposter ? '<svg class="imposter-crown text-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg><p class="mt-2 text-white text-3xl font-extrabold drop-shadow-md">YOU ARE THE IMPOSTER!</p>' : gameState.civilianWord
+                });
+            }
+            
+            // 3. Start reveal loop
+            setupRevealScreen();
+            showScreen('reveal');
+        }
+
+        /**
+         * Sets up the reveal screen for the current player
+         */
+        function setupRevealScreen() {
+            const player = gameState.players[gameState.currentPlayerIndex];
+            
+            playerTurnTitle.textContent = `PLAYER ${player.player}`;
+            wordReveal.innerHTML = player.word; // Use innerHTML to render the SVG
+
+            // Change card color for imposter
+            revealCard.classList.remove('imposter-bg'); // Reset
+            revealCard.style.backgroundImage = ''; // Clear any inline styles
+            
+            if (player.role === 'Imposter') {
+                revealCard.classList.add('imposter-bg');
+                // Style for the imposter text/icon container
+                wordReveal.className = "p-5 border-4 border-white rounded-xl bg-white/30 backdrop-blur-sm drop-shadow-md"; 
+            } else {
+                // Style for the civilian word
+                wordReveal.className = "text-4xl font-extrabold text-gray-900 p-5 border-4 border-white rounded-xl bg-white/60 backdrop-blur-sm drop-shadow-md"; 
+            }
+
+            // Reset card state
+            revealCard.classList.remove('held');
+            
+            // Show correct button
+            if (gameState.currentPlayerIndex === gameState.playerCount - 1) {
+                // Last player
+                nextPlayerBtn.classList.add('hidden');
+                startGameplayBtn.classList.remove('hidden');
+            } else {
+                // Not last player
+                nextPlayerBtn.classList.remove('hidden');
+                startGameplayBtn.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Moves to the next player in the reveal loop
+         */
+        function nextPlayer() {
+            gameState.currentPlayerIndex++;
+            setupRevealScreen();
+        }
+
+        /**
+         * Starts the main gameplay screen
+         */
+        function startGameplay() {
+            const startingPlayer = Math.floor(Math.random() * gameState.playerCount) + 1;
+            firstPlayerText.textContent = `Player ${startingPlayer} starts the conversation!`;
+            showScreen('game');
+        }
+
+        /**
+         * Shows the end screen with results
+         */
+        function showResults() {
+            const imposters = gameState.players
+                .filter(p => p.role === 'Imposter')
+                .map(p => `Player ${p.player}`)
+                .join(', ');
+
+            imposterRevealText.textContent = imposters;
+            wordRevealText.textContent = gameState.civilianWord;
+            
+            showScreen('end');
+        }
+
+        /**
+         * Resets the game to the setup screen
+         */
+        function resetGame() {
+            gameState.selectedCategory = null;
+            document.querySelectorAll('.category-btn').forEach(b => {
+                b.classList.remove('selected', 'ring-4', 'ring-offset-2', 'ring-blue-500');
+            });
+            playerCountInput.value = 3;
+            imposterCountInput.value = 1;
+            errorMessage.classList.add('hidden');
+            showScreen('setup');
+        }
+
+        /**
+         * Displays an error message
+         * @param {string} message - The error message to show
+         */
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.remove('hidden');
+        }
+
+
+        // --- Event Listeners ---
+        window.onload = populateCategories;
+        startGameBtn.onclick = startGame;
+
+        // Reveal card hold logic
+        revealCard.onmousedown = () => revealCard.classList.add('held');
+        revealCard.onmouseup = () => revealCard.classList.remove('held');
+        revealCard.onmouseleave = () => revealCard.classList.remove('held');
+        
+        // Touch events for mobile
+        revealCard.ontouchstart = (e) => {
+            e.preventDefault(); // Prevent scrolling
+            revealCard.classList.add('held');
+        };
+        revealCard.ontouchend = () => revealCard.classList.remove('held');
+        
+        nextPlayerBtn.onclick = nextPlayer;
+        startGameplayBtn.onclick = startGameplay;
+        
+        revealBtn.onclick = showResults;
+        newGameBtn.onclick = resetGame;
+        playAgainBtn.onclick = resetGame;
+
+    </script>
+</body>
+</html>
+
